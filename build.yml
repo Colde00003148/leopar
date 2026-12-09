@@ -1,0 +1,41 @@
+name: Build Leopar Client
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'leopar-client.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      - name: Zip'i ac
+        run: unzip -q leopar-client.zip
+
+      - name: Derle
+        working-directory: leopar-client
+        run: gradle build --no-daemon
+
+      - name: Release olustur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls leopar-client/build/libs/*.jar | grep -v sources | head -n 1)
+          gh release create "build-${{ github.run_number }}" "$JAR" \
+            --title "Leopar Client build ${{ github.run_number }}" \
+            --notes "Mods klasorune atilacak .jar"
