@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'leopar-client.zip'
+      - '*.zip'
 
 permissions:
   contents: write
@@ -25,17 +25,26 @@ jobs:
           gradle-version: 8.14.3
 
       - name: Zip'i ac
-        run: unzip -q leopar-client.zip
+        run: |
+          unzip -q *.zip -d proje
+          GRADLE_FILE=$(find proje -name build.gradle | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "Zip icinde build.gradle bulunamadi"
+            exit 1
+          fi
+          echo "PROJE_DIR=$(dirname "$GRADLE_FILE")" >> "$GITHUB_ENV"
 
       - name: Derle
-        working-directory: leopar-client
-        run: gradle build --no-daemon
+        run: |
+          cd "$PROJE_DIR"
+          gradle build --no-daemon
 
       - name: Release olustur
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          JAR=$(ls leopar-client/build/libs/*.jar | grep -v sources | head -n 1)
+          JAR=$(ls "$PROJE_DIR"/build/libs/*.jar | grep -v sources | head -n 1)
           gh release create "build-${{ github.run_number }}" "$JAR" \
             --title "Leopar Client build ${{ github.run_number }}" \
             --notes "Mods klasorune atilacak .jar"
+            
